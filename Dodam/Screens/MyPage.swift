@@ -2,6 +2,7 @@ import SwiftUI
 
 struct Avatar: View {
     var size: CGFloat = 100
+    var border: CGFloat = 1.25
 
     var body: some View {
         let k = size / 100
@@ -12,7 +13,7 @@ struct Avatar: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .overlay(Circle().strokeBorder(Color.dark10, lineWidth: 1.25))
+        .overlay(Circle().strokeBorder(Color.dark10, lineWidth: border))
     }
 }
 
@@ -41,11 +42,12 @@ struct Field<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(label).pd(24, lh: 1).foregroundStyle(Color.silver70)
+        // 6034:11513 — 28 medium dark/40 label, 14 gap, 24 between fields
+        VStack(alignment: .leading, spacing: 14) {
+            Text(label).pd(28, .medium, lh: 1).foregroundStyle(Color.gray48)
             content()
         }
-        .padding(.bottom, 20)
+        .padding(.bottom, 24)
     }
 }
 
@@ -59,13 +61,14 @@ struct InputBox: View {
         TextField("", text: $text)
             .focused($focused)
             .keyboardType(numeric ? .numbersAndPunctuation : .default)
-            .font(.pd(28))
+            .font(.pd(28, .medium))
+            .tracking(-0.56)
             .foregroundStyle(Color.dark50)
             .tint(.orange50)
-            .padding(.horizontal, 20)
-            .frame(height: 68)
-            .background(RoundedRectangle(cornerRadius: 16).fill(.white))
-            .bordered(focused ? .orange30 : .dark10, radius: 16)
+            .padding(.horizontal, 19)
+            .frame(height: 72)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Color.silver5))
+            .bordered(focused ? .orange30 : .silver30, radius: 14)
             .onSubmit(onCommit)
             .onChange(of: focused) { _, f in if !f { onCommit() } }
     }
@@ -128,24 +131,25 @@ struct ProfileEditScreen: View {
     @State private var age = ""
 
     var body: some View {
-        Screen(Color.silver5) {
-            Page {
+        Screen {
+            Page(top: 88) {
+                // 6034:11711 — 160pt avatar, 46pt edit badge at its bottom-right
                 ZStack(alignment: .bottomTrailing) {
-                    Avatar(size: 150)
+                    Avatar(size: 160, border: 2)
                     Image(systemName: "pencil")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.system(size: 20, weight: .bold))
                         .foregroundStyle(.white)
-                        .frame(width: 40, height: 40)
+                        .frame(width: 46, height: 46)
                         .background(Circle().fill(Color.dark50))
-                        .overlay(Circle().strokeBorder(.white, lineWidth: 3))
-                        .offset(x: -2, y: -6)
+                        .overlay(Circle().strokeBorder(.white, lineWidth: 2))
                 }
+                .frame(width: 160, height: 160)
                 .frame(maxWidth: .infinity)
-                .padding(.bottom, 28)
+                .padding(.bottom, 24)
                 Field(label: "이름") { InputBox(text: $name, onCommit: commit) }
                 Field(label: "나이") { InputBox(text: $age, numeric: true, onCommit: commit) }
             }
-            TopBar()
+            TopBar(style: .white)
         }
         .onAppear {
             name = state.profileName
@@ -308,9 +312,9 @@ struct AccountScreen: View {
     @State private var holder = ""
 
     var body: some View {
-        Screen(Color.silver5) {
+        Screen {
             Page {
-                PageTitle("계좌 정보", bottom: 16)
+                PageTitle("계좌 정보", bottom: 24)
                 Field(label: "은행") {
                     Menu {
                         Picker("은행", selection: $bank) {
@@ -318,14 +322,14 @@ struct AccountScreen: View {
                         }
                     } label: {
                         HStack {
-                            Text(bank).font(.pd(28)).foregroundStyle(Color.dark50)
+                            Text(bank).font(.pd(28, .medium)).tracking(-0.56).foregroundStyle(Color.dark50)
                             Spacer()
-                            Image(systemName: "chevron.down").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.gray48)
+                            Img("ic-chevron-left").frame(width: 48, height: 48).rotationEffect(.degrees(-90))
                         }
-                        .padding(.horizontal, 20)
-                        .frame(height: 68)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(.white))
-                        .bordered(.dark10, radius: 16)
+                        .padding(.leading, 19).padding(.trailing, 11)
+                        .frame(height: 72)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(Color.silver5))
+                        .bordered(.silver30, radius: 14)
                     }
                 }
                 Field(label: "계좌번호") { InputBox(text: $number, numeric: true) }
@@ -340,9 +344,8 @@ struct AccountScreen: View {
                         router.showToast("계좌 정보를 저장했어요.")
                     }
                 }
-                .padding(.top, 8)
             }
-            TopBar()
+            TopBar(style: .white)
         }
         .onAppear {
             bank = state.bank
@@ -366,25 +369,28 @@ struct RevenueDetailScreen: View {
         Screen {
             Page {
                 HStack(spacing: 12) {
-                    Text(MONTHLY[i].label).pd(36, .medium, lh: 1).foregroundStyle(Color.dark50)
+                    let parts = MONTHLY[i].label.split(separator: " ")
+                    (Text(String(parts[0]) + " ") + Text(String(parts[1])).font(.pd(36, .medium)))
+                        .pd(36, lh: 1, tracking: -0.72).foregroundStyle(Color.dark50)
                     Spacer()
                     navButton(flip: false, enabled: i > 0) { i -= 1 }
                     navButton(flip: true, enabled: i < MONTHLY.count - 1) { i += 1 }
                 }
-                .padding(.bottom, 24)
-                VStack(spacing: 14) {
+                .padding(.bottom, 16)
+                VStack(spacing: 16) {
                     ForEach(Array(MONTHLY[i].items.enumerated()), id: \.offset) { _, item in
-                        VStack(alignment: .leading, spacing: 16) {
-                            Text(item.0).pd(28, .medium, lh: 1.3).foregroundStyle(Color.dark50)
-                            (Text("수익 ") + Text("\(item.1)원").font(.pd(26, .semibold)).foregroundColor(.orange50))
-                                .pd(26, lh: 1).foregroundStyle(Color.gray48)
-                                .padding(.vertical, 10).padding(.horizontal, 14)
-                                .background(RoundedRectangle(cornerRadius: 12).fill(.white))
+                        VStack(alignment: .leading, spacing: 14) {
+                            Text(item.0).pd(28, .semibold, lh: 1.3).foregroundStyle(Color.dark50)
+                            (Text("수익 ") + Text("\(item.1)원").font(.pd(28, .semibold)).foregroundColor(.orange50))
+                                .pd(28, lh: 1).foregroundStyle(Color.dark50)
+                                .padding(.vertical, 14).padding(.horizontal, 20)
+                                .background(RoundedRectangle(cornerRadius: 16).fill(.white))
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 28)
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, 19)
                         .background(RoundedRectangle(cornerRadius: 20).fill(Color.silver5))
+                        .bordered(.silver10, radius: 20)
                     }
                 }
                 .id(i)
@@ -398,7 +404,7 @@ struct RevenueDetailScreen: View {
         Button { withAnimation(.easeOut(duration: 0.3)) { action() } } label: {
             Img("ic-chevron-left-white").frame(width: 40, height: 40).scaleEffect(x: flip ? -1 : 1)
                 .frame(width: 56, height: 56)
-                .background(Circle().fill(enabled ? Color.dark50 : .dark10))
+                .background(Circle().fill(enabled ? Color.dark50 : .line))
         }
         .disabled(!enabled)
         .buttonStyle(.press(0.94))
