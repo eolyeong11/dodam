@@ -31,4 +31,8 @@ final class AppState: ObservableObject {
     /// 시금치 양: 음성 수정 전 100g → 수정 후 30g (6074:18454 → 6074:18529)
     @Published var spinach = "100g"
     @Published var fixedSubtitle = false
+
+    @Published var selectedRecipeId = "japchae"
+    @Published var selectedBookId = "kitchen"
+    @Published var selectedScarfStep = 0
 }
