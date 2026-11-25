@@ -179,7 +179,7 @@ struct Chevron: View {
 // MARK: - Top bar
 
 struct TopBar: View {
-    enum Left { case back, menu(MenuKey), close, custom(() -> Void) }
+    enum Left { case back, menu(MenuKey), close, custom(() -> Void), none }
     enum Style { case silver, white, clear }
     var left: Left = .back
     var style: Style = .silver
@@ -202,6 +202,8 @@ struct TopBar: View {
                 GlassButton(icon: "ic-close") { router.back() }
             case .custom(let action):
                 BackButton(action: action)
+            case .none:
+                EmptyView()
             }
             if peek {
                 Button { if peekTappable { router.reset(.home) } } label: {

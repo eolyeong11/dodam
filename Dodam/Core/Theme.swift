@@ -24,6 +24,7 @@ extension Color {
     static let gray80 = Color(hex: 0x808080)
     static let silver5 = Color(hex: 0xf7f9f9)
     static let silver10 = Color(hex: 0xeff2f3)
+    static let silver40 = Color(hex: 0xc3cdcf)
     static let silver60 = Color(hex: 0x8f9b9d)
     static let silver70 = Color(hex: 0x6a7678)
     static let silver90 = Color(hex: 0x283133)

@@ -28,6 +28,7 @@ final class AppState: ObservableObject {
 
     // The book Dodam assembled from the senior's recordings.
     @Published var bookTitle = "해외 1인 가구를 위한 명절 부엌"
-    @Published var spinach = "30g"
+    /// 시금치 양: 음성 수정 전 100g → 수정 후 30g (6074:18454 → 6074:18529)
+    @Published var spinach = "100g"
     @Published var fixedSubtitle = false
 }

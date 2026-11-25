@@ -168,11 +168,13 @@ struct ContentCard: View {
                 Text(item.title).pd(28, .semibold, lh: 1.4, tracking: -0.56).foregroundStyle(Color.dark50).multilineTextAlignment(.leading)
                 Text(item.date).pd(22, lh: 1.4, tracking: -0.44).foregroundStyle(Color.silver60).padding(.top, 2)
                 if withDesc {
-                    Text(item.desc).pd(24, lh: 1.5).foregroundStyle(Color.silver70).multilineTextAlignment(.leading)
+                    // 6074:17478 — coolgray/10 box, 24 medium silver/70
+                    Text(item.desc).pd(24, .medium, lh: 1.4).foregroundStyle(Color.silver70).multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 18).padding(.horizontal, 20)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Color.silver10))
-                        .padding(.top, 16)
+                        .frame(height: 108)
+                        .padding(.horizontal, 18)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0xf1f3f5)))
+                        .padding(.top, 12)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
