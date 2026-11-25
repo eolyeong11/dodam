@@ -8,11 +8,11 @@ private let PUBLISH_CONTENTS = [
 ]
 
 private let PUBLISH_STEPS = [
-    RecipeStep(img: "step1", time: "00:27", title: STEPS[0].title, text: STEPS[0].text),
-    STEPS[1], STEPS[2], STEPS[3],
+    RecipeStep(img: "step1", time: "00:27", title: recipeData("japchae").steps[0].title, text: recipeData("japchae").steps[0].text),
+    recipeData("japchae").steps[1], recipeData("japchae").steps[2], recipeData("japchae").steps[3],
 ]
 
-private let SAUCE_TEXT = SAUCE.joined(separator: "\n")
+private let SAUCE_TEXT = (recipeData("japchae").sauce ?? []).joined(separator: "\n")
 
 private func ingredients(_ spinach: String) -> [(String, String)] {
     [("당면", "100g"), ("얇게 썬 돼지고기/소고기", "60g"), ("양송이버섯", "40g"), ("시금치", spinach), ("양파", "1/2개"), ("당근", "1/4개")]
@@ -329,7 +329,7 @@ struct ContentReviewScreen: View {
                     ForEach(ingredients(state.spinach), id: \.0) { a, b in
                         IngredientRow { Text("\(a) ") + Text(b).font(.pd(26, .bold)) }
                     }
-                    SauceBox()
+                    SauceBox(sauce: recipeData("japchae").sauce ?? [])
                 }
                 SecLabel("조리 과정")
                 let s = PUBLISH_STEPS[n]

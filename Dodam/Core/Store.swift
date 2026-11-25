@@ -30,4 +30,8 @@ final class AppState: ObservableObject {
     @Published var bookTitle = "해외 1인 가구를 위한 명절 부엌"
     @Published var spinach = "30g"
     @Published var fixedSubtitle = false
+
+    @Published var selectedRecipeId = "japchae"
+    @Published var selectedBookId = "kitchen"
+    @Published var selectedScarfStep = 0
 }
