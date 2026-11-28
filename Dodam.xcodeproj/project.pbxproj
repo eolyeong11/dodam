@@ -6,7 +6,16 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		07DD6C0D30BA96BA00D73069 /* 쪽파1.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 07DD6C0C30BA96BA00D73069 /* 쪽파1.mp4 */; };
+		07DD6C0F30BAA2D900D73069 /* 쪽파2.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 07DD6C0E30BAA2D900D73069 /* 쪽파2.mp4 */; };
+		07DD6C1130BAA2E100D73069 /* 쪽파3.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 07DD6C1030BAA2E100D73069 /* 쪽파3.mp4 */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
+		07DD6C0C30BA96BA00D73069 /* 쪽파1.mp4 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "쪽파1.mp4"; sourceTree = "<group>"; };
+		07DD6C0E30BAA2D900D73069 /* 쪽파2.mp4 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "쪽파2.mp4"; sourceTree = "<group>"; };
+		07DD6C1030BAA2E100D73069 /* 쪽파3.mp4 */ = {isa = PBXFileReference; lastKnownFileType = file; path = "쪽파3.mp4"; sourceTree = "<group>"; };
 		D0DA00000000000000000001 /* Dodam.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dodam.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -32,6 +41,9 @@
 		D0DA00000000000000000004 = {
 			isa = PBXGroup;
 			children = (
+				07DD6C0C30BA96BA00D73069 /* 쪽파1.mp4 */,
+				07DD6C0E30BAA2D900D73069 /* 쪽파2.mp4 */,
+				07DD6C1030BAA2E100D73069 /* 쪽파3.mp4 */,
 				D0DA00000000000000000002 /* Dodam */,
 				D0DA00000000000000000005 /* Products */,
 			);
@@ -107,6 +119,9 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				07DD6C0D30BA96BA00D73069 /* 쪽파1.mp4 in Resources */,
+				07DD6C0F30BAA2D900D73069 /* 쪽파2.mp4 in Resources */,
+				07DD6C1130BAA2E100D73069 /* 쪽파3.mp4 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

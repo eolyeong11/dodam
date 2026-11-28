@@ -1,4 +1,5 @@
 import SwiftUI
+import AVKit
 
 struct ShelfBook {
     let id: String
@@ -307,16 +308,16 @@ let RECIPE_DATA: [String: RecipeContent] = [
         ingredients: ["쪽파", "칼", "도마", "밀폐용기", "키친타월"],
         sauce: nil,
         steps: [
-            RecipeStep(img: "c-storage", time: "00:30", title: "손질하기", text: [
+            RecipeStep(img: "쪽파1", time: "00:06", title: "손질하기", text: [
                 "생으로 무침이나 고명에 싱싱하게 쓰고 싶을 때 추천하는 1~2주 냉장 보관법입니다.",
                 "시든 잎은 떼고 흙만 가볍게 털어냅니다.",
                 "보관 기간을 늘리려면 씻지 않은 상태로 보관하는 것이 좋지만, 씻을 경우 물기를 완전히 말려야 오래 갑니다."
             ]),
-            RecipeStep(img: "c-storage", time: "00:30", title: "크기 맞추기", text: [
+            RecipeStep(img: "쪽파2", time: "00:04", title: "크기 맞추기", text: [
                 "밀폐용기 길이에 맞춰 뿌리와 잎 부분을 적당한 크기로 썰어줍니다.",
                 "통째로 넣어도 되지만, 미리 썰어두면 요리할 때 바로 꺼내 쓰기 편합니다."
             ]),
-            RecipeStep(img: "c-storage", time: "00:30", title: "키친타월 깔기", text: [
+            RecipeStep(img: "쪽파3", time: "00:30", title: "키친타월 깔기", text: [
                 "용기 바닥에 키친타월을 두툼하게 깔고 파를 나란히 넣은 뒤, 위에도 한 장 더 덮어 뚜껑을 닫습니다.",
                 "💡 핵심 팁: 키친타월이 파의 습기를 흡수해 짓무르는 것을 막아줍니다."
             ]),
@@ -489,13 +490,49 @@ struct StepVideo: View {
     let step: RecipeStep
     var showTime = true
 
+    private var videoURL: URL? {
+        Bundle.main.url(forResource: step.img, withExtension: "mp4") ??
+        Bundle.main.url(forResource: step.img, withExtension: "mov")
+    }
+
+    private var videoThumbnail: UIImage? {
+        guard let url = videoURL else { return nil }
+        let asset = AVURLAsset(url: url)
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        do {
+            let cgImage = try generator.copyCGImage(at: .zero, actualTime: nil)
+            return UIImage(cgImage: cgImage)
+        } catch {
+            return nil
+        }
+    }
+
+    private var videoDurationString: String {
+        guard let url = videoURL else { return step.time }
+        let asset = AVURLAsset(url: url)
+        let seconds = CMTimeGetSeconds(asset.duration)
+        guard !seconds.isNaN && seconds.isFinite else { return step.time }
+        let mins = Int(seconds) / 60
+        let secs = Int(seconds) % 60
+        return String(format: "%02d:%02d", mins, secs)
+    }
+
     var body: some View {
         ZStack {
-            Img(step.img).scaledToFill().frame(width: 321, height: 180).clipped()
+            if let uiImage = videoThumbnail {
+                Image(uiImage: uiImage)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 321, height: 180)
+                    .clipped()
+            } else {
+                Img(step.img).scaledToFill().frame(width: 321, height: 180).clipped()
+            }
             Color.black.opacity(0.2)
             if showTime {
                 Img("ic-play-sm").frame(width: 55.54, height: 51.41).rotationEffect(.degrees(90))
-                TimePill(time: step.time, alpha: 0.4)
+                TimePill(time: videoURL != nil ? videoDurationString : step.time, alpha: 0.4)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .padding(.trailing, 20).padding(.bottom, 14)
             }
@@ -577,16 +614,37 @@ struct VideoPlayerScreen: View {
     let step: Int?
     @EnvironmentObject private var router: Router
     @Environment(\.metrics) private var m
-    @State private var t = 0
+    @State private var currentTime: Double = 0
     @State private var playing = false
+    @State private var player: AVPlayer?
+    @State private var timeObserverToken: Any?
 
-    private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    init(id: String, step: Int?) {
+        self.id = id
+        self.step = step
+        let data = recipeData(AppState.shared.selectedRecipeId)
+        let s = step.map { data.steps[$0] }
+        let name = s?.img ?? "쪽파1"
+        let url = Bundle.main.url(forResource: name, withExtension: "mp4") ?? Bundle.main.url(forResource: name, withExtension: "mov")
+        _player = State(initialValue: url.map { AVPlayer(url: $0) })
+    }
+
+    private var totalDurationSeconds: Double {
+        let data = recipeData(AppState.shared.selectedRecipeId)
+        let s = step.map { data.steps[$0] }
+        let name = s?.img ?? "쪽파1"
+        let url = Bundle.main.url(forResource: name, withExtension: "mp4") ?? Bundle.main.url(forResource: name, withExtension: "mov")
+        guard let url = url else { return 4 }
+        let asset = AVURLAsset(url: url)
+        let seconds = CMTimeGetSeconds(asset.duration)
+        return seconds.isNaN || !seconds.isFinite ? 4 : seconds
+    }
 
     var body: some View {
         let book = shelfBook(id)
         let data = recipeData(AppState.shared.selectedRecipeId)
         let s = step.map { data.steps[$0] }
-        let total = s.map { Int($0.time.suffix(2)) ?? 20 } ?? 94
+        let total = totalDurationSeconds
         Screen(Color.dark50) {
             Button { router.back() } label: {
                 Img("ic-chevron-left-white")
@@ -596,9 +654,22 @@ struct VideoPlayerScreen: View {
             .buttonStyle(.plain)
             .at(20, m.y(74))
             .zIndex(10)
-            Button { playing.toggle() } label: {
+            Button {
+                playing.toggle()
+                if playing {
+                    player?.play()
+                } else {
+                    player?.pause()
+                }
+            } label: {
                 ZStack {
-                    Img(s?.img ?? "summary").scaledToFill().frame(width: 393, height: 393).clipped()
+                    if let player = player {
+                        VideoPlayer(player: player)
+                            .disabled(true)
+                            .frame(width: 393, height: 393)
+                    } else {
+                        Img(s?.img ?? "summary").scaledToFill().frame(width: 393, height: 393).clipped()
+                    }
                     if s == nil {
                         Text(book.full).pd(44, .extrabold, lh: 1.4, tracking: -1).foregroundStyle(.white)
                             .multilineTextAlignment(.center).fixedSize()
@@ -606,7 +677,9 @@ struct VideoPlayerScreen: View {
                             .frame(maxHeight: .infinity, alignment: .top).padding(.top, 393 * 0.32)
                             .opacity(playing ? 0 : 1)
                     }
-                    Img("ic-play").frame(width: 63.36, height: 58.14).rotationEffect(.degrees(90)).opacity(playing ? 0 : 1)
+                    if !(player != nil && playing) {
+                        Img("ic-play").frame(width: 63.36, height: 58.14).rotationEffect(.degrees(90)).opacity(playing ? 0 : 1)
+                    }
                 }
                 .frame(width: 393, height: 393)
                 .animation(.easeOut(duration: 0.2), value: playing)
@@ -616,16 +689,15 @@ struct VideoPlayerScreen: View {
 
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.2))
-                Capsule().fill(Color.orange50).frame(width: 361 * CGFloat(t) / CGFloat(total))
-                    .animation(.linear(duration: 1), value: t)
+                Capsule().fill(Color.orange50).frame(width: 361 * CGFloat(min(1.0, currentTime / max(0.1, total))))
             }
             .frame(width: 361, height: 6)
             .at(16, m.y(560))
 
             HStack {
-                Text(fmt(t))
+                Text(fmt(currentTime))
                 Spacer()
-                Text(s?.time ?? "01:34")
+                Text(fmt(total))
             }
             .pd(22).foregroundStyle(Color.dark20).monospacedDigit()
             .frame(width: 361)
@@ -640,15 +712,51 @@ struct VideoPlayerScreen: View {
                 .at(16, m.y(640))
             }
         }
-        .onReceive(tick) { _ in
-            guard playing else { return }
-            t = min(total, t + 1)
-            if t == total {
+        .onAppear {
+            setupPlayerObserver()
+        }
+        .onDisappear {
+            removePlayerObserver()
+        }
+        .onChange(of: step) { newStep in
+            removePlayerObserver()
+            let data = recipeData(AppState.shared.selectedRecipeId)
+            let s = newStep.map { data.steps[$0] }
+            let name = s?.img ?? "쪽파1"
+            let url = Bundle.main.url(forResource: name, withExtension: "mp4") ?? Bundle.main.url(forResource: name, withExtension: "mov")
+            player = url.map { AVPlayer(url: $0) }
+            playing = false
+            currentTime = 0
+            setupPlayerObserver()
+        }
+    }
+
+    private func setupPlayerObserver() {
+        guard let player = player else { return }
+        timeObserverToken = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.1, preferredTimescale: 600), queue: .main) { time in
+            let secs = CMTimeGetSeconds(time)
+            currentTime = secs.isNaN || !secs.isFinite ? 0 : secs
+            let total = totalDurationSeconds
+            if currentTime >= total && total > 0 {
                 playing = false
-                t = 0
+                player.pause()
+                player.seek(to: .zero)
+                currentTime = 0
             }
         }
     }
 
-    private func fmt(_ x: Int) -> String { String(format: "%02d:%02d", x / 60, x % 60) }
+    private func removePlayerObserver() {
+        if let token = timeObserverToken {
+            player?.removeTimeObserver(token)
+            timeObserverToken = nil
+        }
+    }
+
+    private func fmt(_ seconds: Double) -> String {
+        let totalSecs = Int(max(0, seconds))
+        let mins = totalSecs / 60
+        let secs = totalSecs % 60
+        return String(format: "%02d:%02d", mins, secs)
+    }
 }
