@@ -1,7 +1,7 @@
 import SwiftUI
 
 private let PUBLISH_CONTENTS = [
-    ContentItem(img: "c-storage", title: "혼자 살면 꼭 알아야 할\n식재료 보관법", desc: "음식을 오래 보관할 수 있는\n식재료 보관법이 들어있어요."),
+    ContentItem(img: "c-storage", title: "혼자 살면 꼭 알아야 할\n쪽파 보관법", desc: "싱싱하게 오래 두고 먹는\n쪽파 보관법이 들어있어요."),
     ContentItem(img: "c-japchae", title: "현지 재료로\n잡채 1인분 만들기", desc: "해외 1인 가구를 위한 잡채\n1인분용 레시피가 들어있어요."),
     ContentItem(challenge: "1인분 원팬 잡채\n만들기"),
     ContentItem(img: "c-galbi", title: "배 대신 사과를 활용한\n갈비찜 1인분 만들기", desc: "해외 1인 가구를 위한 갈비찜\n1인분용 레시피가 들어있어요."),
@@ -611,8 +611,8 @@ struct VideoEditScreen: View {
     private var scenes: [VideoScene] {
         [
             VideoScene(img: "summary", text: "해외 1인 가구를 위한\n명절 부엌"),
-            VideoScene(img: "scene-storage", text: "혼자 살면 꼭 알아야\n할 식재료 보관법"),
-            VideoScene(img: "scene-storage", label: "[식재료 보관법]", text: "대파는\n꼭 키친타올로 보관!"),
+            VideoScene(img: "scene-storage", text: "혼자 살면 꼭 알아야 할\n쪽파 보관법"),
+            VideoScene(img: "scene-storage", label: "[쪽파 보관법]", text: "쪽파는\n키친타월로 싱싱하게!"),
             VideoScene(img: "scene-japchae", text: "현지 재료로\n잡채 1인분 만들기"),
             VideoScene(img: "spinach", label: "[잡채 1인분 만들기]",
                        text: state.fixedSubtitle ? "시금치는\n30초 데쳐야 해요!" : "시금치는\n3분 데쳐야 해요!"),

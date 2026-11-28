@@ -215,7 +215,7 @@ struct ChallengeCard: View {
 }
 
 private let LIB_CONTENTS = [
-    ContentItem(id: "storage", img: "c-storage", title: "혼자 살면 꼭 알아야 할\n식재료 보관법"),
+    ContentItem(id: "storage", img: "c-storage", title: "혼자 살면 꼭 알아야 할\n쪽파 보관법"),
     ContentItem(id: "japchae", img: "c-japchae", title: "현지 재료로 잡채 1인분 만들기"),
     ContentItem(id: "challenge", challenge: "1인분 원팬 잡채\n만들기"),
     ContentItem(id: "galbi", img: "c-galbi", title: "배 대신 사과를 활용한\n갈비찜 1인분 만들기"),
@@ -303,13 +303,23 @@ struct RecipeContent {
 let RECIPE_DATA: [String: RecipeContent] = [
     "storage": RecipeContent(
         category: "해외 1인 가구를 위한 명절 부엌",
-        title: "혼자 살면 꼭 알아야 할\n식재료 보관법",
-        ingredients: ["주방용 키친타월", "지퍼백 또는 밀폐용기", "신문지", "식초 (살균용)"],
+        title: "혼자 살면 꼭 알아야 할\n쪽파 보관법",
+        ingredients: ["쪽파", "칼", "도마", "밀폐용기", "키친타월"],
         sauce: nil,
         steps: [
-            RecipeStep(img: "c-storage", time: "00:30", title: "채소 세척 및 물기 제거", text: ["채소는 식초를 탄 물에 5분간 담근 뒤 흐르는 물에 헹궈요.", "물기를 완전히 제거해야 보관 기간이 늘어납니다."]),
-            RecipeStep(img: "c-storage", time: "00:45", title: "재료별 손질 및 소분", text: ["대파는 흰 부분과 초록 부분을 나누어 썰어서 보관해요.", "양파는 껍질을 벗기지 않은 채로 신문지에 하나씩 싸요."]),
-            RecipeStep(img: "c-storage", time: "01:00", title: "냉장·냉동 구별 보관", text: ["자주 사용하는 재료는 눈에 띄는 곳에 투명 용기로 보관해요.", "금방 상하는 재료는 세척 후 물기를 제거해 냉동 보관하세요."]),
+            RecipeStep(img: "c-storage", time: "00:30", title: "손질하기", text: [
+                "생으로 무침이나 고명에 싱싱하게 쓰고 싶을 때 추천하는 1~2주 냉장 보관법입니다.",
+                "시든 잎은 떼고 흙만 가볍게 털어냅니다.",
+                "보관 기간을 늘리려면 씻지 않은 상태로 보관하는 것이 좋지만, 씻을 경우 물기를 완전히 말려야 오래 갑니다."
+            ]),
+            RecipeStep(img: "c-storage", time: "00:30", title: "크기 맞추기", text: [
+                "밀폐용기 길이에 맞춰 뿌리와 잎 부분을 적당한 크기로 썰어줍니다.",
+                "통째로 넣어도 되지만, 미리 썰어두면 요리할 때 바로 꺼내 쓰기 편합니다."
+            ]),
+            RecipeStep(img: "c-storage", time: "00:30", title: "키친타월 깔기", text: [
+                "용기 바닥에 키친타월을 두툼하게 깔고 파를 나란히 넣은 뒤, 위에도 한 장 더 덮어 뚜껑을 닫습니다.",
+                "💡 핵심 팁: 키친타월이 파의 습기를 흡수해 짓무르는 것을 막아줍니다."
+            ]),
         ]
     ),
     "japchae": RecipeContent(
