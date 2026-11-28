@@ -161,6 +161,44 @@ struct TimePill: View {
     }
 }
 
+struct VideoThumbFromAsset: View {
+    let videoName: String
+    let fallback: String
+    @State private var image: UIImage? = nil
+
+    var body: some View {
+        Group {
+            if let image = image {
+                Image(uiImage: image)
+                    .resizable()
+            } else {
+                Img(fallback)
+            }
+        }
+        .onAppear {
+            DispatchQueue.global(qos: .userInitiated).async {
+                guard let path = Bundle.main.path(forResource: videoName, ofType: "mp4") ?? Bundle.main.path(forResource: videoName, ofType: "mov") else { return }
+                let asset = AVAsset(url: URL(fileURLWithPath: path))
+                let generator = AVAssetImageGenerator(asset: asset)
+                generator.appliesPreferredTrackTransform = true
+                generator.requestedTimeToleranceBefore = .zero
+                generator.requestedTimeToleranceAfter = .zero
+                
+                let duration = asset.duration
+                let time = CMTimeSubtract(duration, CMTime(value: 1, timescale: 600))
+                let targetTime = duration.seconds > 0 ? time : .zero
+                var actualTime = CMTime.zero
+                if let cgImage = try? generator.copyCGImage(at: targetTime, actualTime: &actualTime) {
+                    let uiImage = UIImage(cgImage: cgImage)
+                    DispatchQueue.main.async {
+                        self.image = uiImage
+                    }
+                }
+            }
+        }
+    }
+}
+
 struct ContentCard: View {
     let item: ContentItem
     var withDesc = false
@@ -169,8 +207,14 @@ struct ContentCard: View {
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
-                Img(item.img).scaledToFill().frame(width: 321, height: 181).clipShape(RoundedRectangle(cornerRadius: 14))
-                    .padding(.bottom, 18)
+                if item.id == "storage" {
+                    VideoThumbFromAsset(videoName: "쪽파3", fallback: item.img)
+                        .scaledToFill().frame(width: 321, height: 181).clipShape(RoundedRectangle(cornerRadius: 14))
+                        .padding(.bottom, 18)
+                } else {
+                    Img(item.img).scaledToFill().frame(width: 321, height: 181).clipShape(RoundedRectangle(cornerRadius: 14))
+                        .padding(.bottom, 18)
+                }
                 Text(item.title).pd(28, .semibold, lh: 1.4, tracking: -0.56).foregroundStyle(Color.dark50).multilineTextAlignment(.leading)
                 Text(item.date).pd(22, lh: 1.4, tracking: -0.44).foregroundStyle(Color.silver60).padding(.top, 2)
                 if withDesc {
@@ -329,10 +373,10 @@ let RECIPE_DATA: [String: RecipeContent] = [
         ingredients: ["당면 100g", "얇게 썬 돼지고기/소고기 60g", "양송이버섯 40g", "시금치 30g", "양파 1/2개", "당근 1/4개"],
         sauce: ["일반 간장 약 3큰술", "설탕 1/4작은술", "참기름 1.5큰술", "다진 마늘 0.5큰술", "식용유 1큰술", "물 100ml", "참깨 약간"],
         steps: [
-            RecipeStep(img: "step1", time: "00:21", title: "재료 손질", text: ["양파·당근·양송이버섯과 고기는 가늘게 썰어요.", "시금치는 끓는 물에 약 30초 데친 뒤 찬물에 헹궈 물기를 짜요."]),
-            RecipeStep(img: "step2", time: "00:18", title: "고기와 채소 볶기", text: ["팬에 식용유를 조금씩 나눠 두르고 양파·당근·버섯을 각각 볶아 꺼내요.", "고기는 다진 마늘과 함께 속까지 충분히 익혀요."]),
-            RecipeStep(img: "step3", time: "00:14", title: "당면에 양념 졸이기", text: ["당면은 포장지에 적힌 시간대로 삶아 물기를 빼요.", "팬에 간장 2.5큰술, 굴소스 대체용 간장 1작은술과 설탕 ¼작은술, 물 100ml를 넣고 당면을 볶듯 졸여요."]),
-            RecipeStep(img: "step4", time: "00:16", title: "함께 버무려 완성하기", text: ["국물이 거의 없어지면 볶아둔 고기와 채소, 시금치를 넣어 섞어요.", "불을 끄고 참기름 1.5큰술과 참깨를 넣어 마무리해요."]),
+            RecipeStep(img: "잡채1+잡채1-2", time: "00:21", title: "재료 손질", text: ["양파·당근·양송이버섯과 고기는 가늘게 썰어요.", "시금치는 끓는 물에 약 30초 데친 뒤 찬물에 헹궈 물기를 짜요."]),
+            RecipeStep(img: "잡채2", time: "00:18", title: "고기와 채소 볶기", text: ["팬에 식용유를 조금씩 나눠 두르고 양파·당근·버섯을 각각 볶아 꺼내요.", "고기는 다진 마늘과 함께 속까지 충분히 익혀요."]),
+            RecipeStep(img: "잡채3", time: "00:14", title: "당면에 양념 졸이기", text: ["당면은 포장지에 적힌 시간대로 삶아 물기를 빼요.", "팬에 간장 2.5큰술, 굴소스 대체용 간장 1작은술과 설탕 ¼작은술, 물 100ml를 넣고 당면을 볶듯 졸여요."]),
+            RecipeStep(img: "잡채4", time: "00:16", title: "함께 버무려 완성하기", text: ["국물이 거의 없어지면 볶아둔 고기와 채소, 시금치를 넣어 섞어요.", "불을 끄고 참기름 1.5큰술과 참깨를 넣어 마무리해요."]),
         ]
     ),
     "galbi": RecipeContent(
@@ -485,37 +529,90 @@ struct SauceBox: View {
     }
 }
 
+// MARK: - Video Composition Helpers
+
+private func videoAsset(for img: String) -> AVAsset? {
+    let components = img.components(separatedBy: "+")
+    if components.count > 1 {
+        let composition = AVMutableComposition()
+        guard let videoTrack = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid),
+              let audioTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else {
+            return nil
+        }
+        var currentTime = CMTime.zero
+        for compName in components {
+            let trimmed = compName.trimmingCharacters(in: .whitespaces)
+            guard let url = Bundle.main.url(forResource: trimmed, withExtension: "mp4") ?? Bundle.main.url(forResource: trimmed, withExtension: "mov") else {
+                continue
+            }
+            let asset = AVURLAsset(url: url)
+            let duration = asset.duration
+            let timeRange = CMTimeRange(start: .zero, duration: duration)
+            do {
+                if let assetVideoTrack = asset.tracks(withMediaType: .video).first {
+                    try videoTrack.insertTimeRange(timeRange, of: assetVideoTrack, at: currentTime)
+                }
+                if let assetAudioTrack = asset.tracks(withMediaType: .audio).first {
+                    try audioTrack.insertTimeRange(timeRange, of: assetAudioTrack, at: currentTime)
+                }
+            } catch {
+                // Ignore insertion errors
+            }
+            currentTime = CMTimeAdd(currentTime, duration)
+        }
+        return composition.duration.seconds > 0 ? composition : nil
+    } else {
+        guard let url = Bundle.main.url(forResource: img, withExtension: "mp4") ?? Bundle.main.url(forResource: img, withExtension: "mov") else {
+            return nil
+        }
+        return AVURLAsset(url: url)
+    }
+}
+
+private func thumbnailImage(for img: String) -> UIImage? {
+    let firstPart = img.components(separatedBy: "+").first?.trimmingCharacters(in: .whitespaces) ?? img
+    guard let url = Bundle.main.url(forResource: firstPart, withExtension: "mp4") ?? Bundle.main.url(forResource: firstPart, withExtension: "mov") else {
+        return nil
+    }
+    let asset = AVURLAsset(url: url)
+    let generator = AVAssetImageGenerator(asset: asset)
+    generator.appliesPreferredTrackTransform = true
+    generator.requestedTimeToleranceBefore = CMTime(seconds: 0.5, preferredTimescale: 600)
+    generator.requestedTimeToleranceAfter = CMTime(seconds: 0.5, preferredTimescale: 600)
+    do {
+        let cgImage = try generator.copyCGImage(at: CMTime(seconds: 0.1, preferredTimescale: 600), actualTime: nil)
+        return UIImage(cgImage: cgImage)
+    } catch {
+        return nil
+    }
+}
+
+private func videoDuration(for img: String, fallback: String) -> String {
+    guard let asset = videoAsset(for: img) else { return fallback }
+    let seconds = CMTimeGetSeconds(asset.duration)
+    guard !seconds.isNaN && seconds.isFinite else { return fallback }
+    let mins = Int(seconds) / 60
+    let secs = Int(seconds) % 60
+    return String(format: "%02d:%02d", mins, secs)
+}
+
+private func videoDurationSeconds(for img: String, fallback: Double = 4.0) -> Double {
+    guard let asset = videoAsset(for: img) else { return fallback }
+    let seconds = CMTimeGetSeconds(asset.duration)
+    return seconds.isNaN || !seconds.isFinite ? fallback : seconds
+}
+
 /// step video thumb (321 × 180)
 struct StepVideo: View {
     let step: RecipeStep
     var showTime = true
 
-    private var videoURL: URL? {
-        Bundle.main.url(forResource: step.img, withExtension: "mp4") ??
-        Bundle.main.url(forResource: step.img, withExtension: "mov")
-    }
-
     private var videoThumbnail: UIImage? {
-        guard let url = videoURL else { return nil }
-        let asset = AVURLAsset(url: url)
-        let generator = AVAssetImageGenerator(asset: asset)
-        generator.appliesPreferredTrackTransform = true
-        do {
-            let cgImage = try generator.copyCGImage(at: .zero, actualTime: nil)
-            return UIImage(cgImage: cgImage)
-        } catch {
-            return nil
-        }
+        thumbnailImage(for: step.img)
     }
 
     private var videoDurationString: String {
-        guard let url = videoURL else { return step.time }
-        let asset = AVURLAsset(url: url)
-        let seconds = CMTimeGetSeconds(asset.duration)
-        guard !seconds.isNaN && seconds.isFinite else { return step.time }
-        let mins = Int(seconds) / 60
-        let secs = Int(seconds) % 60
-        return String(format: "%02d:%02d", mins, secs)
+        videoDuration(for: step.img, fallback: step.time)
     }
 
     var body: some View {
@@ -532,7 +629,7 @@ struct StepVideo: View {
             Color.black.opacity(0.2)
             if showTime {
                 Img("ic-play-sm").frame(width: 55.54, height: 51.41).rotationEffect(.degrees(90))
-                TimePill(time: videoURL != nil ? videoDurationString : step.time, alpha: 0.4)
+                TimePill(time: videoDurationString, alpha: 0.4)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .padding(.trailing, 20).padding(.bottom, 14)
             }
@@ -625,19 +722,16 @@ struct VideoPlayerScreen: View {
         let data = recipeData(AppState.shared.selectedRecipeId)
         let s = step.map { data.steps[$0] }
         let name = s?.img ?? "쪽파1"
-        let url = Bundle.main.url(forResource: name, withExtension: "mp4") ?? Bundle.main.url(forResource: name, withExtension: "mov")
-        _player = State(initialValue: url.map { AVPlayer(url: $0) })
+        let asset = videoAsset(for: name)
+        let item = asset.map { AVPlayerItem(asset: $0) }
+        _player = State(initialValue: item.map { AVPlayer(playerItem: $0) })
     }
 
     private var totalDurationSeconds: Double {
         let data = recipeData(AppState.shared.selectedRecipeId)
         let s = step.map { data.steps[$0] }
         let name = s?.img ?? "쪽파1"
-        let url = Bundle.main.url(forResource: name, withExtension: "mp4") ?? Bundle.main.url(forResource: name, withExtension: "mov")
-        guard let url = url else { return 4 }
-        let asset = AVURLAsset(url: url)
-        let seconds = CMTimeGetSeconds(asset.duration)
-        return seconds.isNaN || !seconds.isFinite ? 4 : seconds
+        return videoDurationSeconds(for: name, fallback: 4.0)
     }
 
     var body: some View {
@@ -668,7 +762,15 @@ struct VideoPlayerScreen: View {
                             .disabled(true)
                             .frame(width: 393, height: 393)
                     } else {
-                        Img(s?.img ?? "summary").scaledToFill().frame(width: 393, height: 393).clipped()
+                        if let uiImage = thumbnailImage(for: s?.img ?? "summary") {
+                            Image(uiImage: uiImage)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 393, height: 393)
+                                .clipped()
+                        } else {
+                            Img(s?.img ?? "summary").scaledToFill().frame(width: 393, height: 393).clipped()
+                        }
                     }
                     if s == nil {
                         Text(book.full).pd(44, .extrabold, lh: 1.4, tracking: -1).foregroundStyle(.white)
@@ -704,11 +806,17 @@ struct VideoPlayerScreen: View {
             .at(16, m.y(580))
 
             if let s, let step {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("\(step + 1)단계 · \(s.title)").pd(28, .bold, lh: 1.5).foregroundStyle(.white)
-                    Text(s.text[0]).pd(24, lh: 1.5).foregroundStyle(Color.dark10).fixedSize(horizontal: false, vertical: true)
+                ScrollView(.vertical, showsIndicators: true) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("\(step + 1)단계 · \(s.title)").pd(28, .bold, lh: 1.5).foregroundStyle(.white)
+                        ForEach(Array(s.text.enumerated()), id: \.offset) { _, paragraph in
+                            Text(paragraph).pd(24, lh: 1.5).foregroundStyle(Color.dark10).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .frame(width: 361, alignment: .leading)
+                    .padding(.bottom, 40)
                 }
-                .frame(width: 361, alignment: .leading)
+                .frame(width: 361, height: max(120, UIScreen.main.bounds.height - m.y(640) - 20))
                 .at(16, m.y(640))
             }
         }
@@ -723,8 +831,8 @@ struct VideoPlayerScreen: View {
             let data = recipeData(AppState.shared.selectedRecipeId)
             let s = newStep.map { data.steps[$0] }
             let name = s?.img ?? "쪽파1"
-            let url = Bundle.main.url(forResource: name, withExtension: "mp4") ?? Bundle.main.url(forResource: name, withExtension: "mov")
-            player = url.map { AVPlayer(url: $0) }
+            let asset = videoAsset(for: name)
+            player = asset.map { AVPlayer(playerItem: AVPlayerItem(asset: $0)) }
             playing = false
             currentTime = 0
             setupPlayerObserver()
