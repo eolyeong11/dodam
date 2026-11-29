@@ -130,24 +130,35 @@ struct ContentItem {
 struct VideoThumb: View {
     let title: String
     let time: String
+    var videoName: String = "요약영상"
     var height: CGFloat = 481
 
     var body: some View {
-        ZStack {
-            Img("summary").scaledToFill().frame(maxWidth: .infinity).frame(height: height).clipped()
-            Color.black.opacity(0.2)
-            Text(title).pd(44, .extrabold, lh: 1.4, tracking: -1).foregroundStyle(.white)
-                .multilineTextAlignment(.center).fixedSize()
-                .shadow(color: .black, radius: 7.5)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .padding(.top, height * 0.37)
-            Img("ic-play").frame(width: 63.36, height: 58.14).rotationEffect(.degrees(90))
-            TimePill(time: time).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(16)
-        }
-        .frame(height: height)
-        .clipShape(RoundedRectangle(cornerRadius: 20))
-        .bordered(Color(hex: 0x9aa3af), radius: 20)
-        .background(RoundedRectangle(cornerRadius: 20).fill(.white).shadow(color: .black.opacity(0.1), radius: 5))
+        Color.clear
+            .frame(height: height)
+            .overlay {
+                Image("summary_thumb")
+                    .resizable()
+                    .scaledToFill()
+            }
+            .overlay {
+                Color.black.opacity(0.2)
+            }
+            .overlay(alignment: .top) {
+                Text(title).pd(44, .extrabold, lh: 1.4, tracking: -1).foregroundStyle(.white)
+                    .multilineTextAlignment(.center).fixedSize()
+                    .shadow(color: .black, radius: 7.5)
+                    .padding(.top, height * 0.37)
+            }
+            .overlay {
+                Img("ic-play").frame(width: 63.36, height: 58.14).rotationEffect(.degrees(90))
+            }
+            .overlay(alignment: .bottomTrailing) {
+                TimePill(time: videoDuration(for: videoName, fallback: time)).padding(16)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .bordered(Color(hex: 0x9aa3af), radius: 20)
+            .background(RoundedRectangle(cornerRadius: 20).fill(.white).shadow(color: .black.opacity(0.1), radius: 5))
     }
 }
 
@@ -721,7 +732,7 @@ struct VideoPlayerScreen: View {
         self.step = step
         let data = recipeData(AppState.shared.selectedRecipeId)
         let s = step.map { data.steps[$0] }
-        let name = s?.img ?? "쪽파1"
+        let name = s?.img ?? "요약영상"
         let asset = videoAsset(for: name)
         let item = asset.map { AVPlayerItem(asset: $0) }
         _player = State(initialValue: item.map { AVPlayer(playerItem: $0) })
@@ -730,7 +741,7 @@ struct VideoPlayerScreen: View {
     private var totalDurationSeconds: Double {
         let data = recipeData(AppState.shared.selectedRecipeId)
         let s = step.map { data.steps[$0] }
-        let name = s?.img ?? "쪽파1"
+        let name = s?.img ?? "요약영상"
         return videoDurationSeconds(for: name, fallback: 4.0)
     }
 
@@ -740,70 +751,156 @@ struct VideoPlayerScreen: View {
         let s = step.map { data.steps[$0] }
         let total = totalDurationSeconds
         Screen(Color.dark50) {
-            Button { router.back() } label: {
-                Img("ic-chevron-left-white")
-                    .frame(width: 48, height: 48)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .at(20, m.y(74))
-            .zIndex(10)
-            Button {
-                playing.toggle()
-                if playing {
-                    player?.play()
-                } else {
-                    player?.pause()
-                }
-            } label: {
+            if s == nil {
+                // 요약 영상: 자동 가로 전체화면 모드 (852 x 393 회전 배치)
                 ZStack {
-                    if let player = player {
-                        VideoPlayer(player: player)
-                            .disabled(true)
-                            .frame(width: 393, height: 393)
-                    } else {
-                        if let uiImage = thumbnailImage(for: s?.img ?? "summary") {
-                            Image(uiImage: uiImage)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: 393, height: 393)
-                                .clipped()
+                    Button {
+                        playing.toggle()
+                        if playing {
+                            player?.play()
                         } else {
-                            Img(s?.img ?? "summary").scaledToFill().frame(width: 393, height: 393).clipped()
+                            player?.pause()
+                        }
+                    } label: {
+                        ZStack {
+                            if let player = player {
+                                VideoPlayer(player: player)
+                                    .disabled(true)
+                                    .frame(width: 852, height: 393)
+                                if !playing && currentTime == 0 {
+                                    Image("summary_thumb")
+                                        .resizable()
+                                        .scaledToFill()
+                                        .frame(width: 852, height: 393)
+                                        .clipped()
+                                }
+                            } else {
+                                Image("summary_thumb")
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 852, height: 393)
+                                    .clipped()
+                            }
+                            if !playing {
+                                Color.black.opacity(0.25)
+                                Text(book.full).pd(40, .extrabold, lh: 1.3, tracking: -1).foregroundStyle(.white)
+                                    .multilineTextAlignment(.center)
+                                    .shadow(color: .black, radius: 7.5)
+                                    .padding(.bottom, 120)
+                                Img("ic-play").frame(width: 63.36, height: 58.14).rotationEffect(.degrees(90))
+                            }
+                        }
+                        .frame(width: 852, height: 393)
+                        .animation(.easeOut(duration: 0.2), value: playing)
+                    }
+                    .buttonStyle(.plain)
+
+                    // 상단 뒤로가기 버튼 (가로 기준 좌측 상단)
+                    VStack {
+                        HStack {
+                            Button {
+                                player?.pause()
+                                router.back()
+                            } label: {
+                                Img("ic-chevron-left-white")
+                                    .frame(width: 48, height: 48)
+                                    .background(Circle().fill(.black.opacity(0.45)))
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            Spacer()
+                        }
+                        .padding(.horizontal, 54)
+                        .padding(.top, 20)
+
+                        Spacer()
+
+                        // 하단 재생 진행바 및 시간 (가로 기준 하단 전체)
+                        VStack(spacing: 8) {
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(.white.opacity(0.3))
+                                Capsule().fill(Color.orange50).frame(width: 744 * CGFloat(min(1.0, currentTime / max(0.1, total))))
+                            }
+                            .frame(width: 744, height: 6)
+
+                            HStack {
+                                Text(fmt(currentTime))
+                                Spacer()
+                                Text(fmt(total))
+                            }
+                            .pd(20).foregroundStyle(.white).monospacedDigit()
+                            .frame(width: 744)
+                        }
+                        .padding(.bottom, 22)
+                        .background(
+                            LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .top, endPoint: .bottom)
+                        )
+                    }
+                    .frame(width: 852, height: 393)
+                }
+                .frame(width: 852, height: 393)
+                .rotationEffect(.degrees(90))
+                .frame(width: 393, height: 852)
+                .at(0, 0)
+            } else {
+                Button { router.back() } label: {
+                    Img("ic-chevron-left-white")
+                        .frame(width: 48, height: 48)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .at(20, m.y(74))
+                .zIndex(10)
+                Button {
+                    playing.toggle()
+                    if playing {
+                        player?.play()
+                    } else {
+                        player?.pause()
+                    }
+                } label: {
+                    ZStack {
+                        if let player = player {
+                            VideoPlayer(player: player)
+                                .disabled(true)
+                                .frame(width: 393, height: 393)
+                        } else {
+                            if let uiImage = thumbnailImage(for: s?.img ?? "요약영상") {
+                                Image(uiImage: uiImage)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: 393, height: 393)
+                                    .clipped()
+                            } else {
+                                Img(s?.img ?? "요약영상").scaledToFill().frame(width: 393, height: 393).clipped()
+                            }
+                        }
+                        if !(player != nil && playing) {
+                            Img("ic-play").frame(width: 63.36, height: 58.14).rotationEffect(.degrees(90)).opacity(playing ? 0 : 1)
                         }
                     }
-                    if s == nil {
-                        Text(book.full).pd(44, .extrabold, lh: 1.4, tracking: -1).foregroundStyle(.white)
-                            .multilineTextAlignment(.center).fixedSize()
-                            .shadow(color: .black, radius: 7.5)
-                            .frame(maxHeight: .infinity, alignment: .top).padding(.top, 393 * 0.32)
-                            .opacity(playing ? 0 : 1)
-                    }
-                    if !(player != nil && playing) {
-                        Img("ic-play").frame(width: 63.36, height: 58.14).rotationEffect(.degrees(90)).opacity(playing ? 0 : 1)
-                    }
+                    .frame(width: 393, height: 393)
+                    .animation(.easeOut(duration: 0.2), value: playing)
                 }
-                .frame(width: 393, height: 393)
-                .animation(.easeOut(duration: 0.2), value: playing)
-            }
-            .buttonStyle(.plain)
-            .at(0, m.y(122))
+                .buttonStyle(.plain)
+                .at(0, m.y(122))
 
-            ZStack(alignment: .leading) {
-                Capsule().fill(.white.opacity(0.2))
-                Capsule().fill(Color.orange50).frame(width: 361 * CGFloat(min(1.0, currentTime / max(0.1, total))))
-            }
-            .frame(width: 361, height: 6)
-            .at(16, m.y(560))
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.2))
+                    Capsule().fill(Color.orange50).frame(width: 361 * CGFloat(min(1.0, currentTime / max(0.1, total))))
+                }
+                .frame(width: 361, height: 6)
+                .at(16, m.y(560))
 
-            HStack {
-                Text(fmt(currentTime))
-                Spacer()
-                Text(fmt(total))
+                HStack {
+                    Text(fmt(currentTime))
+                    Spacer()
+                    Text(fmt(total))
+                }
+                .pd(22).foregroundStyle(Color.dark20).monospacedDigit()
+                .frame(width: 361)
+                .at(16, m.y(580))
             }
-            .pd(22).foregroundStyle(Color.dark20).monospacedDigit()
-            .frame(width: 361)
-            .at(16, m.y(580))
 
             if let s, let step {
                 ScrollView(.vertical, showsIndicators: true) {
@@ -830,7 +927,7 @@ struct VideoPlayerScreen: View {
             removePlayerObserver()
             let data = recipeData(AppState.shared.selectedRecipeId)
             let s = newStep.map { data.steps[$0] }
-            let name = s?.img ?? "쪽파1"
+            let name = s?.img ?? "요약영상"
             let asset = videoAsset(for: name)
             player = asset.map { AVPlayer(playerItem: AVPlayerItem(asset: $0)) }
             playing = false
