@@ -14,12 +14,6 @@ struct ShelfBook {
 let SHELF = [
     ShelfBook(id: "kitchen", title: "해외 1인\n가구를 위한\n명절 부엌", full: "해외 1인 가구를 위한\n명절 부엌",
               colors: [Color(hex: 0x4f7eb9), Color(hex: 0xa4c1e3), Color(hex: 0x759ed0)], w: 28, rot: 0),
-    ShelfBook(id: "apple", title: "좋은 사과\n고르는 방법", full: "좋은 사과\n고르는 방법",
-              colors: [Color(hex: 0xf77d61), Color(hex: 0xfaaf9d), Color(hex: 0xf77d61)], w: 28, rot: 4),
-    ShelfBook(id: "scarf", title: "목도리 모양을\n바꾸는\n실 조임 요령", full: "목도리 모양을 바꾸는\n실 조임 요령",
-              colors: [Color(hex: 0x93a1b2), Color(hex: 0xc8d0da), Color(hex: 0x93a1b2)], w: 36, rot: 0),
-    ShelfBook(id: "hwarang", title: "화랑대\n숨은 맛집에\n담긴 이야기", full: "화랑대 숨은 맛집에\n담긴 이야기",
-              colors: [Color(hex: 0xa88264), Color(hex: 0xcfb29a), Color(hex: 0xa88264)], w: 50, rot: -8),
 ]
 
 func shelfBook(_ id: String) -> ShelfBook { SHELF.first { $0.id == id } ?? SHELF[0] }
@@ -49,7 +43,7 @@ struct LibraryScreen: View {
     @EnvironmentObject private var router: Router
     @Environment(\.metrics) private var m
 
-    init(index: Int) { _cur = State(initialValue: index) }
+    init(index: Int) { _cur = State(initialValue: min(max(0, index), SHELF.count - 1)) }
 
     var body: some View {
         Screen(LinearGradient(stops: [.init(color: Color(hex: 0xfaf8f5), location: 0.6), .init(color: .white, location: 0.98)], startPoint: .top, endPoint: .bottom)) {

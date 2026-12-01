@@ -2,10 +2,7 @@ import SwiftUI
 
 // views / revenue per book, ranked (6074:16710)
 private let STATS: [(id: String, title: String, views: String, revenue: String)] = [
-    ("kitchen", "해외 1인 가구를\n위한 명절 부엌", "2,000", "50,000"),
-    ("apple", "좋은 사과\n고르는 방법", "1,900", "10,000"),
-    ("scarf", "목도리 모양을\n바꾸는 실 조임 요령", "600", "2,500"),
-    ("hwarang", "화랑대 숨은 맛집에\n담긴 이야기", "67", "5,000"),
+    ("kitchen", "해외 1인 가구를\n위한 명절 부엌", "2,000", "50,000")
 ]
 
 // MARK: - 도담이 관리하기: 성장 (6074:14348) / 노하우 현황 (6074:16636)
