@@ -396,7 +396,7 @@ let RECIPE_DATA: [String: RecipeContent] = [
         ingredients: ["소갈비 300g", "사과 1/2개", "무 50g", "당근 1/3개", "표고버섯 2개", "대파 1/2대"],
         sauce: ["간장 4큰술", "사과즙(간 사과) 3큰술", "설탕 1.5큰술", "다진 마늘 1큰술", "맛술 1큰술", "참기름 1큰술", "후추 약간"],
         steps: [
-            RecipeStep(img: "c-galbi", time: "00:25", title: "핏물 제거 및 재료 손질", text: ["소갈비는 찬물에 30분 정도 담가 핏물을 빼고 끓는 물에 살짝 데쳐요.", "사과는 강판에 갈고 무와 당근은 한입 크기로 썰어 모서리를 둥글게 깎아요."]),
+            RecipeStep(img: "갈비1", time: "00:25", title: "핏물 제거 및 재료 손질", text: ["소갈비는 찬물에 30분 정도 담가 핏물을 빼고 끓는 물에 살짝 데쳐요.", "사과는 강판에 갈고 무와 당근은 한입 크기로 썰어 모서리를 둥글게 깎아요."]),
             RecipeStep(img: "c-galbi", time: "00:20", title: "양념에 재우기", text: ["간장, 갈아놓은 사과, 설탕, 마늘 등을 섞어 양념장을 만들어요.", "데친 갈비에 양념을 골고루 버무려 20분 정도 재워둡니다."]),
             RecipeStep(img: "c-galbi", time: "00:35", title: "고기와 채소 졸이기", text: ["냄비에 갈비와 물 200ml를 넣고 끓이다가 무, 당근을 넣고 중불에서 졸여요.", "국물이 자작해지면 대파를 넣고 참기름을 둘러 마무리해요."]),
         ]
@@ -588,7 +588,7 @@ private func thumbnailImage(for img: String) -> UIImage? {
     let asset = AVURLAsset(url: url)
     let generator = AVAssetImageGenerator(asset: asset)
     generator.appliesPreferredTrackTransform = true
-    generator.requestedTimeToleranceBefore = CMTime(seconds: 0.5, preferredTimescale: 600)
+    generator.requestedTimeToleranceBefore = CMTime(seconds: 0.05, preferredTimescale: 600)
     generator.requestedTimeToleranceAfter = CMTime(seconds: 0.5, preferredTimescale: 600)
     do {
         let cgImage = try generator.copyCGImage(at: CMTime(seconds: 0.1, preferredTimescale: 600), actualTime: nil)
@@ -598,19 +598,39 @@ private func thumbnailImage(for img: String) -> UIImage? {
     }
 }
 
+
+private func resolvedVideoName(for step: RecipeStep) -> String {
+    if step.title == "핏물 제거 및 재료 손질" { return "갈비1" }
+    if step.title == "양념에 재우기" { return "갈비2" }
+    if step.title == "고기와 채소 졸이기" { return "갈비3" }
+    if step.title == "핏물 제거 및 재료 손질" { return "갈비1" }
+    if step.title.contains("양념") || step.title.contains("재우기") || step.title.contains("익히기") {
+        return "갈비2"
+    }
+    return step.img
+}
+
+private func resolvedVideoName(forStepIndex idx: Int?) -> String {
+    guard let idx = idx else { return "요약영상" }
+    let steps = recipeData(AppState.shared.selectedRecipeId).steps
+    guard steps.indices.contains(idx) else { return "요약영상" }
+    return resolvedVideoName(for: steps[idx])
+}
+
 private func videoDuration(for img: String, fallback: String) -> String {
-    guard let asset = videoAsset(for: img) else { return fallback }
-    let seconds = CMTimeGetSeconds(asset.duration)
-    guard !seconds.isNaN && seconds.isFinite else { return fallback }
-    let mins = Int(seconds) / 60
-    let secs = Int(seconds) % 60
-    return String(format: "%02d:%02d", mins, secs)
+    let sec = videoDurationSeconds(for: img, fallback: -1)
+    if sec > 0 {
+        let total = Int(sec.rounded())
+        return String(format: "%02d:%02d", total / 60, total % 60)
+    }
+    return fallback
 }
 
 private func videoDurationSeconds(for img: String, fallback: Double = 4.0) -> Double {
-    guard let asset = videoAsset(for: img) else { return fallback }
-    let seconds = CMTimeGetSeconds(asset.duration)
-    return seconds.isNaN || !seconds.isFinite ? fallback : seconds
+    if img == "요약영상" { return 50.0 }
+    guard let url = Bundle.main.url(forResource: img, withExtension: "mp4") else { return fallback }
+    let seconds = CMTimeGetSeconds(AVURLAsset(url: url).duration)
+    return (seconds.isFinite && seconds > 0) ? seconds : fallback
 }
 
 /// step video thumb (321 × 180)
@@ -619,11 +639,11 @@ struct StepVideo: View {
     var showTime = true
 
     private var videoThumbnail: UIImage? {
-        thumbnailImage(for: step.img)
+        thumbnailImage(for: resolvedVideoName(for: step))
     }
 
     private var videoDurationString: String {
-        videoDuration(for: step.img, fallback: step.time)
+        videoDuration(for: resolvedVideoName(for: step), fallback: step.time)
     }
 
     var body: some View {
@@ -635,7 +655,11 @@ struct StepVideo: View {
                     .frame(width: 321, height: 180)
                     .clipped()
             } else {
-                Img(step.img).scaledToFill().frame(width: 321, height: 180).clipped()
+                if let thumb = thumbnailImage(for: resolvedVideoName(for: step)) {
+                    Image(uiImage: thumb).resizable().scaledToFill()
+                } else {
+                    Img(resolvedVideoName(for: step)).scaledToFill().frame(width: 321, height: 180).clipped()
+                }
             }
             Color.black.opacity(0.2)
             if showTime {
@@ -731,18 +755,15 @@ struct VideoPlayerScreen: View {
         self.id = id
         self.step = step
         let data = recipeData(AppState.shared.selectedRecipeId)
-        let s = step.map { data.steps[$0] }
-        let name = s?.img ?? "요약영상"
+        let name = resolvedVideoName(forStepIndex: step)
         let asset = videoAsset(for: name)
         let item = asset.map { AVPlayerItem(asset: $0) }
         _player = State(initialValue: item.map { AVPlayer(playerItem: $0) })
     }
 
     private var totalDurationSeconds: Double {
-        let data = recipeData(AppState.shared.selectedRecipeId)
-        let s = step.map { data.steps[$0] }
-        let name = s?.img ?? "요약영상"
-        return videoDurationSeconds(for: name, fallback: 4.0)
+        let targetName = resolvedVideoName(forStepIndex: step)
+        return videoDurationSeconds(for: targetName, fallback: 50.0)
     }
 
     var body: some View {
@@ -865,7 +886,7 @@ struct VideoPlayerScreen: View {
                                 .disabled(true)
                                 .frame(width: 393, height: 393)
                         } else {
-                            if let uiImage = thumbnailImage(for: s?.img ?? "요약영상") {
+                            if let uiImage = thumbnailImage(for: resolvedVideoName(forStepIndex: step)) {
                                 Image(uiImage: uiImage)
                                     .resizable()
                                     .scaledToFill()
@@ -926,8 +947,7 @@ struct VideoPlayerScreen: View {
         .onChange(of: step) { newStep in
             removePlayerObserver()
             let data = recipeData(AppState.shared.selectedRecipeId)
-            let s = newStep.map { data.steps[$0] }
-            let name = s?.img ?? "요약영상"
+            let name = resolvedVideoName(forStepIndex: newStep)
             let asset = videoAsset(for: name)
             player = asset.map { AVPlayer(playerItem: AVPlayerItem(asset: $0)) }
             playing = false
@@ -943,6 +963,9 @@ struct VideoPlayerScreen: View {
             currentTime = secs.isNaN || !secs.isFinite ? 0 : secs
             let total = totalDurationSeconds
             if currentTime >= total && total > 0 {
+                player.pause()
+                player.seek(to: .zero)
+                playing = false
                 playing = false
                 player.pause()
                 player.seek(to: .zero)
