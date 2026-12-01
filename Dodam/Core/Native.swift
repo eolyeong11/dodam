@@ -6,7 +6,7 @@ import UserNotifications
 enum Notices {
     private static let items: [(id: String, body: String, to: String, delay: TimeInterval)] = [
         ("book", "스승님의 노하우를\n모두 배웠어요!", "bookNotice", 6),
-        ("money", "“해외 1인 가구를 위한 명절 부엌”\n후기를 확인해보세요!", "moneyNotice", 14),
+        ("money", "“해외 1인 가구를 위한 명절 부엌”\n후기를 확인해보세요!"
     ]
 
     static func route(for key: String?) -> Route? {
